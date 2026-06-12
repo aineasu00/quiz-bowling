@@ -1,0 +1,4466 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Quiz Bowling Arcade</title>
+  <style>
+    :root {
+      --bg: #03051f;
+      --panel: rgba(7, 10, 46, .92);
+      --cyan: #00f7ff;
+      --green: #00ff75;
+      --pink: #ff1478;
+      --orange: #ffb000;
+      --purple: #8b5cf6;
+      --red: #ff3355;
+      --white: #ffffff;
+      --muted: #b9c6ff;
+      --dark: #05082e;
+      --glow-cyan: 0 0 12px rgba(0,247,255,.9), 0 0 28px rgba(0,247,255,.45);
+      --glow-green: 0 0 12px rgba(0,255,117,.9), 0 0 28px rgba(0,255,117,.42);
+      --glow-orange: 0 0 12px rgba(255,176,0,.9), 0 0 28px rgba(255,176,0,.44);
+      --glow-pink: 0 0 12px rgba(255,20,120,.9), 0 0 28px rgba(255,20,120,.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(52, 80, 190, .45), transparent 35%),
+        radial-gradient(circle at 18% 80%, rgba(0, 247, 255, .18), transparent 24%),
+        radial-gradient(circle at 85% 70%, rgba(255, 20, 120, .18), transparent 24%),
+        var(--bg);
+      color: white;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    body:before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at center, black 0%, transparent 76%);
+      z-index: 0;
+    }
+
+    body:after {
+      content: "";
+      position: fixed;
+      left: -10%;
+      right: -10%;
+      bottom: -18%;
+      height: 42%;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, transparent 0 8%, rgba(0,247,255,.24) 8.5% 9%, transparent 9.5% 18%, rgba(255,20,120,.2) 18.5% 19%, transparent 19.5%),
+        linear-gradient(0deg, rgba(0,247,255,.25), transparent 75%);
+      transform: perspective(650px) rotateX(62deg);
+      transform-origin: bottom center;
+      opacity: .7;
+      z-index: 0;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ball {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      border: 4px solid var(--orange);
+      color: var(--orange);
+      box-shadow: var(--glow-orange);
+      font-size: 32px;
+      font-weight: 1000;
+      animation: pulse 1.6s infinite ease-in-out;
+    }
+
+    h1, h2, h3, p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 4px;
+      font-size: clamp(2rem, 5vw, 4.2rem);
+      line-height: .9;
+      letter-spacing: -.065em;
+      text-transform: uppercase;
+      text-shadow: var(--glow-cyan);
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .screen {
+      display: none;
+      animation: screenIn .35s ease both;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(13, 20, 84, .94), rgba(5, 8, 46, .94));
+      border: 2px solid rgba(0,247,255,.35);
+      border-radius: 30px;
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 0 45px rgba(0,247,255,.12), inset 0 0 28px rgba(255,255,255,.04);
+    }
+
+    .hero {
+      min-height: 66vh;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero:before,
+    .hero:after {
+      content: "";
+      position: absolute;
+      width: 320px;
+      height: 320px;
+      border-radius: 999px;
+      border: 4px solid rgba(0,247,255,.16);
+      animation: spin 18s linear infinite;
+    }
+
+    .hero:before {
+      left: -120px;
+      top: -110px;
+    }
+
+    .hero:after {
+      right: -120px;
+      bottom: -120px;
+      border-color: rgba(255,20,120,.16);
+      animation-direction: reverse;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .question-badge {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 18px;
+      border: 5px solid var(--red);
+      color: var(--red);
+      font-size: 56px;
+      font-weight: 1000;
+      box-shadow: 0 0 18px rgba(255,51,85,.85);
+      animation: bounce 1.5s infinite ease-in-out;
+    }
+
+    .hero-title {
+      font-size: clamp(2.4rem, 7vw, 6rem);
+      line-height: .88;
+      text-transform: uppercase;
+      letter-spacing: -.075em;
+      margin-bottom: 18px;
+    }
+
+    .neon-orange {
+      color: var(--orange);
+      text-shadow: var(--glow-orange);
+    }
+
+    .neon-cyan {
+      color: var(--cyan);
+      text-shadow: var(--glow-cyan);
+    }
+
+    .rule-tag {
+      display: inline-flex;
+      margin-bottom: 18px;
+      padding: 12px 24px;
+      border: 3px solid var(--orange);
+      color: white;
+      font-weight: 1000;
+      text-transform: uppercase;
+      box-shadow: var(--glow-orange);
+      clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%);
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    @media (max-width: 780px) {
+      header { align-items: flex-start; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .ball { width: 54px; height: 54px; font-size: 26px; }
+    }
+
+    .btn {
+      min-height: 68px;
+      padding: 15px 20px;
+      border: 0;
+      background: transparent;
+      color: white;
+      font-weight: 1000;
+      text-transform: uppercase;
+      letter-spacing: .03em;
+      cursor: pointer;
+      position: relative;
+      clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%);
+      transition: transform .07s ease, filter .07s ease;
+    }
+
+    .btn:before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,.08);
+      z-index: -2;
+    }
+
+    .btn:after {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      background: var(--dark);
+      z-index: -1;
+      clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%);
+    }
+
+    .btn:active {
+      transform: scale(.975);
+      filter: brightness(1.18);
+    }
+
+    .btn.cyan { outline: 4px solid var(--cyan); box-shadow: var(--glow-cyan); }
+    .btn.green { outline: 4px solid var(--green); box-shadow: var(--glow-green); }
+    .btn.orange { outline: 4px solid var(--orange); box-shadow: var(--glow-orange); }
+    .btn.pink { outline: 4px solid var(--pink); box-shadow: var(--glow-pink); }
+    .btn.red { outline: 4px solid var(--red); box-shadow: 0 0 16px rgba(255,51,85,.75); }
+
+    .btn.small {
+      min-height: 46px;
+      padding: 9px 14px;
+      font-size: .84rem;
+    }
+
+    .btn.round {
+      clip-path: none;
+      border-radius: 999px;
+    }
+
+    .btn.round:after {
+      clip-path: none;
+      border-radius: 999px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      min-height: 54px;
+      padding: 13px 15px;
+      color: white;
+      background: rgba(255,255,255,.07);
+      border: 2px solid rgba(0,247,255,.35);
+      border-radius: 16px;
+      outline: none;
+      box-shadow: inset 0 0 18px rgba(0,247,255,.05);
+    }
+
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: .86rem;
+      font-weight: 1000;
+      text-transform: uppercase;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .row > * { flex: 1; }
+
+    @media (max-width: 780px) {
+      .row { flex-direction: column; }
+      .row > * { width: 100%; }
+    }
+
+    .list {
+      display: grid;
+      gap: 11px;
+      margin-top: 14px;
+    }
+
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border: 2px solid rgba(255,255,255,.1);
+      border-radius: 18px;
+      background: rgba(255,255,255,.06);
+    }
+
+    .muted { color: var(--muted); }
+    .center { text-align: center; }
+    .mt { margin-top: 16px; }
+    .hidden { display: none !important; }
+
+    .game-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(300px, .95fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 980px) {
+      .game-layout { grid-template-columns: 1fr; }
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .step {
+      min-height: 44px;
+      display: grid;
+      place-items: center;
+      border: 2px solid rgba(255,255,255,.13);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: .78rem;
+      font-weight: 1000;
+      text-transform: uppercase;
+    }
+
+    .step.active {
+      border-color: var(--orange);
+      color: white;
+      box-shadow: var(--glow-orange);
+      animation: pulse 1s infinite ease-in-out;
+    }
+
+    @media (max-width: 720px) {
+      .steps { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .current-player {
+      color: var(--orange);
+      text-shadow: var(--glow-orange);
+      text-transform: uppercase;
+      text-align: center;
+      font-size: clamp(1.8rem, 4.5vw, 4rem);
+      line-height: .95;
+      font-weight: 1000;
+      margin-bottom: 12px;
+      animation: popIn .35s ease both;
+    }
+
+    .question-text {
+      max-width: 900px;
+      margin: 22px auto;
+      text-align: center;
+      font-size: clamp(1.55rem, 4.2vw, 3.7rem);
+      line-height: 1.08;
+      font-weight: 1000;
+      text-transform: uppercase;
+      animation: slideUp .35s ease both;
+    }
+
+    .answers {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    @media (max-width: 780px) {
+      .answers { grid-template-columns: 1fr; }
+    }
+
+    .answer-btn {
+      min-height: 82px;
+      text-align: left;
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      animation: slideUp .35s ease both;
+    }
+
+    .answer-btn:nth-child(2) { animation-delay: .05s; }
+    .answer-btn:nth-child(3) { animation-delay: .1s; }
+    .answer-btn:nth-child(4) { animation-delay: .15s; }
+
+    .answer-btn.good {
+      outline-color: var(--green);
+      box-shadow: var(--glow-green);
+      animation: correctShake .55s ease both;
+    }
+
+    .answer-btn.bad {
+      outline-color: var(--red);
+      box-shadow: 0 0 18px rgba(255,51,85,.8);
+      opacity: .75;
+      animation: wrongShake .38s ease both;
+    }
+
+    .big-instruction {
+      text-align: center;
+      font-size: clamp(1.5rem, 4vw, 3.6rem);
+      line-height: 1.05;
+      text-transform: uppercase;
+      font-weight: 1000;
+      color: var(--cyan);
+      text-shadow: var(--glow-cyan);
+      margin: 10px 0 18px;
+      animation: popIn .35s ease both;
+    }
+
+    .throw-player {
+      color: var(--orange);
+      text-shadow: var(--glow-orange);
+    }
+
+    .pins {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 780px) {
+      .pins { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .pin {
+      min-height: 84px;
+      font-size: 2rem;
+      animation: popIn .25s ease both;
+    }
+
+    .pin:nth-child(2) { animation-delay: .03s; }
+    .pin:nth-child(3) { animation-delay: .06s; }
+    .pin:nth-child(4) { animation-delay: .09s; }
+    .pin:nth-child(5) { animation-delay: .12s; }
+    .pin:nth-child(6) { animation-delay: .15s; }
+
+    .result-big {
+      margin: 18px 0 12px;
+      text-align: center;
+      font-size: clamp(2.8rem, 8vw, 7rem);
+      line-height: .86;
+      text-transform: uppercase;
+      font-weight: 1000;
+      color: var(--orange);
+      text-shadow: var(--glow-orange);
+      animation: jackpot .7s ease both;
+    }
+
+    .score-card {
+      padding: 13px;
+      border: 2px solid rgba(0,247,255,.22);
+      border-radius: 22px;
+      background: rgba(255,255,255,.055);
+    }
+
+    .score-card.active {
+      border-color: var(--orange);
+      box-shadow: var(--glow-orange);
+    }
+
+    .score-card.leader {
+      border-color: var(--green);
+      box-shadow: var(--glow-green);
+    }
+
+    .score-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .score-name {
+      font-weight: 1000;
+      text-transform: uppercase;
+    }
+
+    .score-number {
+      color: var(--green);
+      font-size: 2.25rem;
+      font-weight: 1000;
+      text-shadow: var(--glow-green);
+    }
+
+    .winner {
+      margin: 26px 0;
+      text-align: center;
+      font-size: clamp(3rem, 8vw, 7rem);
+      line-height: .88;
+      text-transform: uppercase;
+      font-weight: 1000;
+      color: var(--orange);
+      text-shadow: var(--glow-orange);
+      animation: jackpot .8s ease both;
+    }
+
+    .tag {
+      display: inline-flex;
+      margin: 3px;
+      padding: 8px 13px;
+      border: 2px solid rgba(0,247,255,.35);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: .82rem;
+      font-weight: 1000;
+      text-transform: uppercase;
+    }
+
+    .confetti {
+      position: fixed;
+      top: -20px;
+      width: 10px;
+      height: 18px;
+      pointer-events: none;
+      z-index: 999;
+      animation: fall 1.2s linear forwards;
+    }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(16px) scale(.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(.82); }
+      70% { transform: scale(1.05); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.05); filter: brightness(1.18); }
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes correctShake {
+      0% { transform: scale(1); }
+      30% { transform: scale(1.05) rotate(-1deg); }
+      70% { transform: scale(1.05) rotate(1deg); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+
+    @keyframes jackpot {
+      0% { opacity: 0; transform: scale(.45) rotate(-8deg); }
+      55% { opacity: 1; transform: scale(1.12) rotate(3deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+
+    @keyframes fall {
+      to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="ball">?</div>
+      <div>
+        <h1>Quiz Bowling</h1>
+        <p class="subtitle">Arcade • Fun • Tour par tour</p>
+      </div>
+    </div>
+    <button class="btn cyan small" onclick="go('home')">Accueil</button>
+  </header>
+
+  <section id="home" class="screen active">
+    <div class="panel hero">
+      <div class="hero-content">
+        <div class="question-badge">?</div>
+        <div class="rule-tag">Place your question here</div>
+        <h2 class="hero-title">
+          <span class="neon-cyan">Réponds</span><br>
+          <span class="neon-orange">Lance</span><br>
+          <span class="neon-cyan">Marque</span>
+        </h2>
+        <p class="subtitle">Chaque joueur joue à son tour. L’application l’accompagne étape par étape.</p>
+        <div class="grid grid-2 mt">
+          <button class="btn orange" onclick="go('setup')">Nouvelle partie</button>
+          <button class="btn green" onclick="go('questions')">Gérer les quiz</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="setup" class="screen">
+    <div class="panel">
+      <h2>Configuration de la partie</h2>
+
+      <div class="grid grid-4 mt">
+        <div>
+          <label>Score victoire</label>
+          <input id="targetScore" type="number" value="50" min="1">
+        </div>
+        <div>
+          <label>Bonus strike</label>
+          <input id="strikeBonus" type="number" value="5" min="0">
+        </div>
+        <div>
+          <label>Bonus spare</label>
+          <input id="spareBonus" type="number" value="3" min="0">
+        </div>
+        <div>
+          <label>Mauvaise réponse</label>
+          <select id="wrongRule">
+            <option value="skip">Tour perdu</option>
+            <option value="retry">Nouvelle question</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-2 mt">
+        <div>
+          <label>Format du quiz</label>
+          <select id="quizMode" onchange="toggleThemeChoice()">
+            <option value="random">Aléatoire tous thèmes</option>
+            <option value="theme">Par thème au choix</option>
+          </select>
+        </div>
+        <div id="themeChoiceBox">
+          <label>Thème</label>
+          <select id="themeChoice"></select>
+        </div>
+      </div>
+
+      <div class="mt">
+        <label>Ajouter un joueur</label>
+        <div class="row">
+          <input id="playerName" placeholder="Nom du joueur" onkeydown="if(event.key==='Enter') addPlayer()">
+          <button class="btn green small" onclick="addPlayer()">Ajouter</button>
+        </div>
+      </div>
+
+      <div id="playersList" class="list"></div>
+
+      <button class="btn orange mt" onclick="startGame()">Démarrer la partie</button>
+    </div>
+  </section>
+
+  <section id="questions" class="screen">
+    <div class="panel">
+      <h2>Gérer les quiz</h2>
+      <p class="subtitle">Les questions sont sauvegardées sur cette tablette.</p>
+
+      <div class="mt">
+        <label>Question</label>
+        <textarea id="qText" placeholder="Écris la question ici"></textarea>
+      </div>
+
+      <div class="grid grid-2 mt">
+        <div>
+          <label>Thème</label>
+          <input id="qTheme" value="Mes questions" placeholder="Exemple : Musiques années 80">
+        </div>
+        <div>
+          <label>Type</label>
+          <select id="qType">
+            <option value="quiz">Question classique</option>
+            <option value="parole">Parole à compléter</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-2 mt">
+        <div><label>Réponse A</label><input id="a0" placeholder="Réponse A"></div>
+        <div><label>Réponse B</label><input id="a1" placeholder="Réponse B"></div>
+        <div><label>Réponse C</label><input id="a2" placeholder="Réponse C"></div>
+        <div><label>Réponse D</label><input id="a3" placeholder="Réponse D"></div>
+      </div>
+
+      <div class="mt">
+        <label>Bonne réponse</label>
+        <select id="correct">
+          <option value="0">A</option>
+          <option value="1">B</option>
+          <option value="2">C</option>
+          <option value="3">D</option>
+        </select>
+      </div>
+
+      <button class="btn green mt" onclick="addQuestion()">Ajouter la question</button>
+    </div>
+
+    <div class="panel">
+      <h2>Questions enregistrées</h2>
+      <div id="questionsList" class="list"></div>
+    </div>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="game-layout">
+      <div class="panel">
+        <div class="steps">
+          <div class="step" id="step-question">1. Question</div>
+          <div class="step" id="step-answer">2. Réponse</div>
+          <div class="step" id="step-throw">3. Lancer</div>
+          <div class="step" id="step-score">4. Score</div>
+        </div>
+
+        <div>
+          <span class="tag">Objectif <span id="targetPill">50</span></span>
+          <span class="tag">Question <span id="questionNumber">1</span></span>
+          <span class="tag">Thème : <span id="themePill">Aléatoire</span></span>
+        </div>
+
+        <div class="current-player" id="currentPlayerName"></div>
+
+        <div id="quizBox">
+          <div class="question-text" id="questionText"></div>
+          <div class="answers" id="answersBox"></div>
+        </div>
+
+        <div id="throwBox" class="hidden">
+          <div class="big-instruction" id="throwTitle"></div>
+          <p class="subtitle center" id="throwInfo"></p>
+          <div class="pins" id="pinsButtons"></div>
+        </div>
+
+        <div id="resultBox" class="hidden">
+          <div class="result-big" id="resultTitle"></div>
+          <p class="subtitle center" id="resultDetails"></p>
+          <button class="btn orange mt" onclick="nextPlayer()">Joueur suivant</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Classement live</h2>
+        <div id="scoreboard" class="list"></div>
+        <button class="btn red mt" onclick="stopGame()">Arrêter la partie</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="screen">
+    <div class="panel">
+      <div class="winner" id="winnerText"></div>
+      <div id="finalScoreboard" class="list"></div>
+      <div class="grid grid-2 mt">
+        <button class="btn orange" onclick="go('setup')">Nouvelle partie</button>
+        <button class="btn cyan" onclick="go('home')">Accueil</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const defaultQuestions = [
+  {
+    "text": "Dans quel pays s’est déroulée la Coupe du monde 2022 ?",
+    "answers": [
+      "Qatar",
+      "France",
+      "Brésil",
+      "Italie"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 2022 ?",
+    "answers": [
+      "Brésil",
+      "Argentine",
+      "Allemagne",
+      "Argentine"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a perdu la finale de la Coupe du monde 2022 ?",
+    "answers": [
+      "Italie",
+      "France",
+      "Pays-Bas",
+      "Croatie"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel était le score de la finale 2022 avant les tirs au but éventuels ?",
+    "answers": [
+      "0-0",
+      "3-3",
+      "2-1",
+      "4-3"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Qui a terminé meilleur buteur de la Coupe du monde 2022 ?",
+    "answers": [
+      "Lionel Messi",
+      "Kylian Mbappé",
+      "Pelé",
+      "Cristiano Ronaldo"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Qui a été élu meilleur joueur de la Coupe du monde 2022 ?",
+    "answers": [
+      "Lionel Messi",
+      "Kylian Mbappé",
+      "Neymar",
+      "Zinédine Zidane"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a terminé troisième de la Coupe du monde 2022 ?",
+    "answers": [
+      "Angleterre",
+      "Maroc",
+      "Uruguay",
+      "Portugal"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel joueur ou personnage clé est associé à la finale 2022 ?",
+    "answers": [
+      "Emiliano Martínez",
+      "Michel Platini",
+      "Romário",
+      "David Beckham"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Dans quel pays s’est déroulée la Coupe du monde 2018 ?",
+    "answers": [
+      "Russie",
+      "France",
+      "Brésil",
+      "Italie"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 2018 ?",
+    "answers": [
+      "Brésil",
+      "France",
+      "Allemagne",
+      "Argentine"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a perdu la finale de la Coupe du monde 2018 ?",
+    "answers": [
+      "Italie",
+      "Croatie",
+      "Pays-Bas",
+      "Croatie"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel était le score de la finale 2018 avant les tirs au but éventuels ?",
+    "answers": [
+      "0-0",
+      "4-2",
+      "2-1",
+      "4-3"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Qui a terminé meilleur buteur de la Coupe du monde 2018 ?",
+    "answers": [
+      "Lionel Messi",
+      "Harry Kane",
+      "Pelé",
+      "Cristiano Ronaldo"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Qui a été élu meilleur joueur de la Coupe du monde 2018 ?",
+    "answers": [
+      "Luka Modrić",
+      "Kylian Mbappé",
+      "Neymar",
+      "Zinédine Zidane"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a terminé troisième de la Coupe du monde 2018 ?",
+    "answers": [
+      "Angleterre",
+      "Belgique",
+      "Uruguay",
+      "Portugal"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel joueur ou personnage clé est associé à la finale 2018 ?",
+    "answers": [
+      "Kylian Mbappé",
+      "Michel Platini",
+      "Romário",
+      "David Beckham"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Dans quel pays s’est déroulée la Coupe du monde 2014 ?",
+    "answers": [
+      "Brésil",
+      "France",
+      "Brésil",
+      "Italie"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 2014 ?",
+    "answers": [
+      "Brésil",
+      "Allemagne",
+      "Allemagne",
+      "Argentine"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a perdu la finale de la Coupe du monde 2014 ?",
+    "answers": [
+      "Italie",
+      "Argentine",
+      "Pays-Bas",
+      "Croatie"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel était le score de la finale 2014 avant les tirs au but éventuels ?",
+    "answers": [
+      "0-0",
+      "1-0",
+      "2-1",
+      "4-3"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Qui a terminé meilleur buteur de la Coupe du monde 2014 ?",
+    "answers": [
+      "Lionel Messi",
+      "James Rodríguez",
+      "Pelé",
+      "Cristiano Ronaldo"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Qui a été élu meilleur joueur de la Coupe du monde 2014 ?",
+    "answers": [
+      "Lionel Messi",
+      "Kylian Mbappé",
+      "Neymar",
+      "Zinédine Zidane"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a terminé troisième de la Coupe du monde 2014 ?",
+    "answers": [
+      "Angleterre",
+      "Pays-Bas",
+      "Uruguay",
+      "Portugal"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel joueur ou personnage clé est associé à la finale 2014 ?",
+    "answers": [
+      "Mario Götze",
+      "Michel Platini",
+      "Romário",
+      "David Beckham"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Dans quel pays s’est déroulée la Coupe du monde 2010 ?",
+    "answers": [
+      "Afrique du Sud",
+      "France",
+      "Brésil",
+      "Italie"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 2010 ?",
+    "answers": [
+      "Brésil",
+      "Espagne",
+      "Allemagne",
+      "Argentine"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a perdu la finale de la Coupe du monde 2010 ?",
+    "answers": [
+      "Italie",
+      "Pays-Bas",
+      "Pays-Bas",
+      "Croatie"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel était le score de la finale 2010 avant les tirs au but éventuels ?",
+    "answers": [
+      "0-0",
+      "1-0",
+      "2-1",
+      "4-3"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Qui a terminé meilleur buteur de la Coupe du monde 2010 ?",
+    "answers": [
+      "Lionel Messi",
+      "Thomas Müller",
+      "Pelé",
+      "Cristiano Ronaldo"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Qui a été élu meilleur joueur de la Coupe du monde 2010 ?",
+    "answers": [
+      "Diego Forlán",
+      "Kylian Mbappé",
+      "Neymar",
+      "Zinédine Zidane"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a terminé troisième de la Coupe du monde 2010 ?",
+    "answers": [
+      "Angleterre",
+      "Allemagne",
+      "Uruguay",
+      "Portugal"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel joueur ou personnage clé est associé à la finale 2010 ?",
+    "answers": [
+      "Andrés Iniesta",
+      "Michel Platini",
+      "Romário",
+      "David Beckham"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Dans quel pays s’est déroulée la Coupe du monde 2006 ?",
+    "answers": [
+      "Allemagne",
+      "France",
+      "Brésil",
+      "Italie"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 2006 ?",
+    "answers": [
+      "Brésil",
+      "Italie",
+      "Allemagne",
+      "Argentine"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a perdu la finale de la Coupe du monde 2006 ?",
+    "answers": [
+      "Italie",
+      "France",
+      "Pays-Bas",
+      "Croatie"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel était le score de la finale 2006 avant les tirs au but éventuels ?",
+    "answers": [
+      "0-0",
+      "1-1",
+      "2-1",
+      "4-3"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Qui a terminé meilleur buteur de la Coupe du monde 2006 ?",
+    "answers": [
+      "Lionel Messi",
+      "Miroslav Klose",
+      "Pelé",
+      "Cristiano Ronaldo"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Qui a été élu meilleur joueur de la Coupe du monde 2006 ?",
+    "answers": [
+      "Zinédine Zidane",
+      "Kylian Mbappé",
+      "Neymar",
+      "Zinédine Zidane"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a terminé troisième de la Coupe du monde 2006 ?",
+    "answers": [
+      "Angleterre",
+      "Allemagne",
+      "Uruguay",
+      "Portugal"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel joueur ou personnage clé est associé à la finale 2006 ?",
+    "answers": [
+      "Fabio Cannavaro",
+      "Michel Platini",
+      "Romário",
+      "David Beckham"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Dans quel pays s’est déroulée la Coupe du monde 2002 ?",
+    "answers": [
+      "Japon et Corée du Sud",
+      "France",
+      "Brésil",
+      "Italie"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 2002 ?",
+    "answers": [
+      "Brésil",
+      "Brésil",
+      "Allemagne",
+      "Argentine"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a perdu la finale de la Coupe du monde 2002 ?",
+    "answers": [
+      "Italie",
+      "Allemagne",
+      "Pays-Bas",
+      "Croatie"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel était le score de la finale 2002 avant les tirs au but éventuels ?",
+    "answers": [
+      "0-0",
+      "2-0",
+      "2-1",
+      "4-3"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Qui a terminé meilleur buteur de la Coupe du monde 2002 ?",
+    "answers": [
+      "Lionel Messi",
+      "Ronaldo",
+      "Pelé",
+      "Cristiano Ronaldo"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Qui a été élu meilleur joueur de la Coupe du monde 2002 ?",
+    "answers": [
+      "Oliver Kahn",
+      "Kylian Mbappé",
+      "Neymar",
+      "Zinédine Zidane"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a terminé troisième de la Coupe du monde 2002 ?",
+    "answers": [
+      "Angleterre",
+      "Turquie",
+      "Uruguay",
+      "Portugal"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel joueur ou personnage clé est associé à la finale 2002 ?",
+    "answers": [
+      "Cafu",
+      "Michel Platini",
+      "Romário",
+      "David Beckham"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Dans quel pays s’est déroulée la Coupe du monde 1998 ?",
+    "answers": [
+      "France",
+      "France",
+      "Brésil",
+      "Italie"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1998 ?",
+    "answers": [
+      "Brésil",
+      "France",
+      "Allemagne",
+      "Argentine"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a perdu la finale de la Coupe du monde 1998 ?",
+    "answers": [
+      "Italie",
+      "Brésil",
+      "Pays-Bas",
+      "Croatie"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel était le score de la finale 1998 avant les tirs au but éventuels ?",
+    "answers": [
+      "0-0",
+      "3-0",
+      "2-1",
+      "4-3"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Qui a terminé meilleur buteur de la Coupe du monde 1998 ?",
+    "answers": [
+      "Lionel Messi",
+      "Davor Šuker",
+      "Pelé",
+      "Cristiano Ronaldo"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Qui a été élu meilleur joueur de la Coupe du monde 1998 ?",
+    "answers": [
+      "Ronaldo",
+      "Kylian Mbappé",
+      "Neymar",
+      "Zinédine Zidane"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a terminé troisième de la Coupe du monde 1998 ?",
+    "answers": [
+      "Angleterre",
+      "Croatie",
+      "Uruguay",
+      "Portugal"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel joueur ou personnage clé est associé à la finale 1998 ?",
+    "answers": [
+      "Zinédine Zidane",
+      "Michel Platini",
+      "Romário",
+      "David Beckham"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1930 ?",
+    "answers": [
+      "Uruguay",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1934 ?",
+    "answers": [
+      "Italie",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1938 ?",
+    "answers": [
+      "Italie",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1950 ?",
+    "answers": [
+      "Uruguay",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1954 ?",
+    "answers": [
+      "Allemagne de l’Ouest",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1958 ?",
+    "answers": [
+      "Brésil",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1962 ?",
+    "answers": [
+      "Brésil",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1966 ?",
+    "answers": [
+      "Angleterre",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1970 ?",
+    "answers": [
+      "Brésil",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1974 ?",
+    "answers": [
+      "Allemagne de l’Ouest",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1978 ?",
+    "answers": [
+      "Argentine",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1982 ?",
+    "answers": [
+      "Italie",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1986 ?",
+    "answers": [
+      "Argentine",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1990 ?",
+    "answers": [
+      "Allemagne de l’Ouest",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté la Coupe du monde 1994 ?",
+    "answers": [
+      "Brésil",
+      "France",
+      "Pays-Bas",
+      "Espagne"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a remporté le plus de Coupes du monde masculines ?",
+    "answers": [
+      "Brésil",
+      "Allemagne",
+      "Italie",
+      "Argentine"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Combien de Coupes du monde masculines le Brésil a-t-il remportées ?",
+    "answers": [
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "correct": 2,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quels pays ont remporté 4 Coupes du monde chacun ?",
+    "answers": [
+      "France et Argentine",
+      "Allemagne et Italie",
+      "Brésil et Uruguay",
+      "Angleterre et Espagne"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Combien de Coupes du monde masculines la France a-t-elle remportées ?",
+    "answers": [
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "En quelles années la France a-t-elle remporté la Coupe du monde ?",
+    "answers": [
+      "1998 et 2018",
+      "2006 et 2018",
+      "1984 et 1998",
+      "1998 et 2022"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel joueur détient le record du nombre total de buts en Coupe du monde masculine ?",
+    "answers": [
+      "Pelé",
+      "Ronaldo",
+      "Miroslav Klose",
+      "Lionel Messi"
+    ],
+    "correct": 2,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Combien de buts Miroslav Klose a-t-il marqués en Coupe du monde ?",
+    "answers": [
+      "14",
+      "15",
+      "16",
+      "17"
+    ],
+    "correct": 2,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel joueur brésilien a remporté trois Coupes du monde comme joueur ?",
+    "answers": [
+      "Pelé",
+      "Ronaldo",
+      "Romário",
+      "Cafu"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel joueur français a marqué un triplé en finale de Coupe du monde 2022 ?",
+    "answers": [
+      "Olivier Giroud",
+      "Kylian Mbappé",
+      "Antoine Griezmann",
+      "Kingsley Coman"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel joueur a marqué la “main de Dieu” en 1986 ?",
+    "answers": [
+      "Pelé",
+      "Diego Maradona",
+      "Ronaldo",
+      "Zico"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel trophée remet-on au vainqueur de la Coupe du monde depuis 1974 ?",
+    "answers": [
+      "Le Ballon d’or",
+      "La Coupe Jules Rimet",
+      "Le Trophée de la Coupe du monde FIFA",
+      "La Ligue des Nations"
+    ],
+    "correct": 2,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Comment s’appelait l’ancien trophée de la Coupe du monde ?",
+    "answers": [
+      "Coupe Jules Rimet",
+      "Coupe Pelé",
+      "Coupe Maradona",
+      "Coupe FIFA Gold"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Combien d’équipes ont participé à la Coupe du monde 2022 ?",
+    "answers": [
+      "24",
+      "32",
+      "40",
+      "48"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Combien d’équipes participeront à la Coupe du monde 2026 ?",
+    "answers": [
+      "32",
+      "36",
+      "40",
+      "48"
+    ],
+    "correct": 3,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quels pays accueilleront la Coupe du monde 2026 ?",
+    "answers": [
+      "États-Unis, Canada et Mexique",
+      "France, Espagne et Portugal",
+      "Argentine, Uruguay et Chili",
+      "Japon, Corée du Sud et Chine"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quelle compétition internationale est organisée par la FIFA ?",
+    "answers": [
+      "La Coupe du monde",
+      "La Ligue des champions",
+      "L’Euroleague",
+      "Le Tournoi des Six Nations"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Combien de joueurs une équipe aligne-t-elle sur le terrain au début d’un match ?",
+    "answers": [
+      "9",
+      "10",
+      "11",
+      "12"
+    ],
+    "correct": 2,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quelle durée réglementaire a un match de Coupe du monde hors arrêts de jeu ?",
+    "answers": [
+      "80 minutes",
+      "90 minutes",
+      "100 minutes",
+      "120 minutes"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Que se passe-t-il souvent si un match à élimination directe est nul après prolongation ?",
+    "answers": [
+      "Tirs au but",
+      "Match annulé",
+      "Victoire du mieux classé",
+      "But en argent"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quelle phase vient avant les huitièmes de finale dans le format à 32 équipes ?",
+    "answers": [
+      "La phase de groupes",
+      "Les quarts de finale",
+      "La finale",
+      "Les barrages continentaux"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a accueilli la Coupe du monde 1994 ?",
+    "answers": [
+      "États-Unis",
+      "Mexique",
+      "Canada",
+      "Angleterre"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a accueilli la Coupe du monde 1982 ?",
+    "answers": [
+      "Espagne",
+      "Italie",
+      "France",
+      "Argentine"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a accueilli la Coupe du monde 1970 ?",
+    "answers": [
+      "Mexique",
+      "Brésil",
+      "Argentine",
+      "Italie"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a accueilli la Coupe du monde 1958 ?",
+    "answers": [
+      "Suède",
+      "Suisse",
+      "Chili",
+      "Mexique"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a accueilli la première Coupe du monde sur le continent africain ?",
+    "answers": [
+      "Maroc",
+      "Égypte",
+      "Afrique du Sud",
+      "Tunisie"
+    ],
+    "correct": 2,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays africain a atteint les quarts de finale en 2010 ?",
+    "answers": [
+      "Cameroun",
+      "Ghana",
+      "Nigeria",
+      "Algérie"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel pays a terminé quatrième de la Coupe du monde 2022 ?",
+    "answers": [
+      "Croatie",
+      "Maroc",
+      "France",
+      "Pays-Bas"
+    ],
+    "correct": 1,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel capitaine français a soulevé la Coupe du monde 2018 ?",
+    "answers": [
+      "Hugo Lloris",
+      "Raphaël Varane",
+      "Paul Pogba",
+      "Antoine Griezmann"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "text": "Quel capitaine français a soulevé la Coupe du monde 1998 ?",
+    "answers": [
+      "Didier Deschamps",
+      "Zinédine Zidane",
+      "Laurent Blanc",
+      "Marcel Desailly"
+    ],
+    "correct": 0,
+    "theme": "Coupe du monde",
+    "type": "quiz"
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Voyage, _____ » — Desireless",
+    "answers": [
+      "voyage",
+      "amour",
+      "danse",
+      "soleil"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Les Démons de _____ » — Images",
+    "answers": [
+      "amour",
+      "danse",
+      "soleil",
+      "minuit"
+    ],
+    "correct": 3
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Nuit de _____ » — Début de Soirée",
+    "answers": [
+      "danse",
+      "soleil",
+      "folie",
+      "amour"
+    ],
+    "correct": 2
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Quand la musique est _____ » — Jean-Jacques Goldman",
+    "answers": [
+      "soleil",
+      "bonne",
+      "amour",
+      "danse"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Ella, elle _____ » — France Gall",
+    "answers": [
+      "l’a",
+      "amour",
+      "danse",
+      "soleil"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Femme _____ » — Cookie Dingler",
+    "answers": [
+      "amour",
+      "danse",
+      "soleil",
+      "libérée"
+    ],
+    "correct": 3
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Partenaire _____ » — Partenaire Particulier",
+    "answers": [
+      "danse",
+      "soleil",
+      "particulier",
+      "amour"
+    ],
+    "correct": 2
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « L’Amour à la _____ » — Niagara",
+    "answers": [
+      "soleil",
+      "plage",
+      "amour",
+      "danse"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « _____ » — Jean-Pierre Mader",
+    "answers": [
+      "Macumba",
+      "amour",
+      "danse",
+      "soleil"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « On va _____ » — Gilbert Montagné",
+    "answers": [
+      "amour",
+      "danse",
+      "soleil",
+      "s’aimer"
+    ],
+    "correct": 3
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Elle a les yeux _____ » — Marc Lavoine",
+    "answers": [
+      "danse",
+      "soleil",
+      "revolver",
+      "amour"
+    ],
+    "correct": 2
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Plus près des _____ » — Gold",
+    "answers": [
+      "soleil",
+      "étoiles",
+      "amour",
+      "danse"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Maîtresse _____ » — Émile et Images",
+    "answers": [
+      "d’école",
+      "amour",
+      "danse",
+      "soleil"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Les brunes comptent pas pour des _____ » — Lio",
+    "answers": [
+      "amour",
+      "danse",
+      "soleil",
+      "prunes"
+    ],
+    "correct": 3
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « En rouge et _____ » — Jeanne Mas",
+    "answers": [
+      "danse",
+      "soleil",
+      "noir",
+      "amour"
+    ],
+    "correct": 2
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « La Groupie du _____ » — Michel Berger",
+    "answers": [
+      "soleil",
+      "pianiste",
+      "amour",
+      "danse"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Les Lacs du _____ » — Michel Sardou",
+    "answers": [
+      "Connemara",
+      "amour",
+      "danse",
+      "soleil"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « L’Aventurier » — Indochine",
+    "answers": [
+      "amour",
+      "danse",
+      "soleil",
+      "aventurier"
+    ],
+    "correct": 3
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « 3e _____ » — Indochine",
+    "answers": [
+      "danse",
+      "soleil",
+      "sexe",
+      "amour"
+    ],
+    "correct": 2
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Mistral _____ » — Renaud",
+    "answers": [
+      "soleil",
+      "gagnant",
+      "amour",
+      "danse"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « L’_____ » — Daniel Balavoine",
+    "answers": [
+      "Aziza",
+      "amour",
+      "danse",
+      "soleil"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Tous les cris les _____ » — Daniel Balavoine",
+    "answers": [
+      "amour",
+      "danse",
+      "soleil",
+      "S.O.S."
+    ],
+    "correct": 3
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Je te _____ » — Jean-Jacques Goldman",
+    "answers": [
+      "danse",
+      "soleil",
+      "donne",
+      "amour"
+    ],
+    "correct": 2
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Il suffira d’un _____ » — Jean-Jacques Goldman",
+    "answers": [
+      "soleil",
+      "signe",
+      "amour",
+      "danse"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Sans _____ » — Mylène Farmer",
+    "answers": [
+      "contrefaçon",
+      "amour",
+      "danse",
+      "soleil"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « _____ » — Mylène Farmer",
+    "answers": [
+      "amour",
+      "danse",
+      "soleil",
+      "Libertine"
+    ],
+    "correct": 3
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « T’en va _____ » — Elsa",
+    "answers": [
+      "danse",
+      "soleil",
+      "pas",
+      "amour"
+    ],
+    "correct": 2
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Les Valses de _____ » — François Feldman",
+    "answers": [
+      "soleil",
+      "Vienne",
+      "amour",
+      "danse"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « _____ » — Stéphanie de Monaco",
+    "answers": [
+      "Ouragan",
+      "amour",
+      "danse",
+      "soleil"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Joe le _____ » — Vanessa Paradis",
+    "answers": [
+      "amour",
+      "danse",
+      "soleil",
+      "taxi"
+    ],
+    "correct": 3
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Je dois m’en _____ » — Niagara",
+    "answers": [
+      "danse",
+      "soleil",
+      "aller",
+      "amour"
+    ],
+    "correct": 2
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Capitaine _____ » — Gold",
+    "answers": [
+      "soleil",
+      "abandonné",
+      "amour",
+      "danse"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « _____ » — Téléphone",
+    "answers": [
+      "Cendrillon",
+      "amour",
+      "danse",
+      "soleil"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Marcia _____ » — Les Rita Mitsouko",
+    "answers": [
+      "amour",
+      "danse",
+      "soleil",
+      "Baïla"
+    ],
+    "correct": 3
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Toi mon _____ » — Elli Medeiros",
+    "answers": [
+      "danse",
+      "soleil",
+      "toit",
+      "amour"
+    ],
+    "correct": 2
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Ève _____ » — Julie Pietri",
+    "answers": [
+      "soleil",
+      "lève-toi",
+      "amour",
+      "danse"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Boule de _____ » — Corynne Charby",
+    "answers": [
+      "flipper",
+      "amour",
+      "danse",
+      "soleil"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Joue _____ » — François Feldman",
+    "answers": [
+      "amour",
+      "danse",
+      "soleil",
+      "pas"
+    ],
+    "correct": 3
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « Besoin de rien, envie de _____ » — Peter et Sloane",
+    "answers": [
+      "danse",
+      "soleil",
+      "toi",
+      "amour"
+    ],
+    "correct": 2
+  },
+  {
+    "theme": "Musiques françaises années 80",
+    "type": "parole",
+    "text": "Parole à ajouter / titre à compléter : « _____ » — Zouk Machine",
+    "answers": [
+      "soleil",
+      "Maldòn",
+      "amour",
+      "danse"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel personnage Disney perd une chaussure de verre ?",
+    "answers": [
+      "Blanche-Neige",
+      "Cendrillon",
+      "Ariel",
+      "Raiponce"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel animal est Simba dans Le Roi Lion ?",
+    "answers": [
+      "Un tigre",
+      "Un lion",
+      "Un ours",
+      "Un singe"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Dans quel film trouve-t-on Elsa et Anna ?",
+    "answers": [
+      "Vaiana",
+      "La Reine des neiges",
+      "Encanto",
+      "Cendrillon"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel personnage chante souvent avec Olaf ?",
+    "answers": [
+      "Elsa",
+      "Mulan",
+      "Jasmine",
+      "Pocahontas"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel est le meilleur ami de Buzz l’Éclair ?",
+    "answers": [
+      "Woody",
+      "Mickey",
+      "Nemo",
+      "Dingo"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Dans Toy Story, Woody est un…",
+    "answers": [
+      "cow-boy",
+      "pirate",
+      "robot",
+      "dragon"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel poisson se perd dans un célèbre film Pixar ?",
+    "answers": [
+      "Dory",
+      "Nemo",
+      "Sébastien",
+      "Polochon"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Dans Vaiana, comment s’appelle le demi-dieu ?",
+    "answers": [
+      "Maui",
+      "Hercule",
+      "Kuzco",
+      "Aladdin"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel personnage Disney a de très grandes oreilles ?",
+    "answers": [
+      "Bambi",
+      "Dumbo",
+      "Simba",
+      "Baloo"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel animal est Baloo dans Le Livre de la jungle ?",
+    "answers": [
+      "Un ours",
+      "Un serpent",
+      "Un tigre",
+      "Un éléphant"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel personnage vit avec sept nains ?",
+    "answers": [
+      "Ariel",
+      "Blanche-Neige",
+      "Belle",
+      "Elsa"
+    ],
+    "correct": 1
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Dans La Belle et la Bête, Belle aime beaucoup…",
+    "answers": [
+      "les livres",
+      "le football",
+      "la magie noire",
+      "les voitures"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel personnage Disney vole sur un tapis magique ?",
+    "answers": [
+      "Aladdin",
+      "Peter Pan",
+      "Hercule",
+      "Tarzan"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel canard est célèbre chez Disney ?",
+    "answers": [
+      "Donald",
+      "Titi",
+      "Bugs",
+      "Garfield"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel personnage dit souvent qu’il veut devenir un vrai garçon ?",
+    "answers": [
+      "Pinocchio",
+      "Bambi",
+      "Nemo",
+      "Stitch"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel petit extraterrestre bleu est très turbulent ?",
+    "answers": [
+      "Stitch",
+      "Olaf",
+      "Timon",
+      "Pumbaa"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Dans Le Roi Lion, les deux amis de Simba sont Timon et…",
+    "answers": [
+      "Pumbaa",
+      "Baloo",
+      "Maui",
+      "Woody"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel personnage a une lampe magique ?",
+    "answers": [
+      "Aladdin",
+      "Mickey",
+      "Nemo",
+      "Dumbo"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Dans Encanto, la famille s’appelle…",
+    "answers": [
+      "Madrigal",
+      "Dupont",
+      "Skywalker",
+      "Potter"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel personnage Disney a une longue chevelure magique ?",
+    "answers": [
+      "Raiponce",
+      "Mulan",
+      "Jasmine",
+      "Ariel"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quelle princesse vit sous l’océan au début de son histoire ?",
+    "answers": [
+      "Ariel",
+      "Belle",
+      "Elsa",
+      "Tiana"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Dans Cars, Flash McQueen est une…",
+    "answers": [
+      "voiture",
+      "moto",
+      "fusée",
+      "trottinette"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel personnage est une souris célèbre ?",
+    "answers": [
+      "Mickey",
+      "Donald",
+      "Dingo",
+      "Simba"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel ami de Mickey est très maladroit ?",
+    "answers": [
+      "Dingo",
+      "Buzz",
+      "Nemo",
+      "Olaf"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Dans Monstres et Cie, le petit monstre vert avec un seul œil s’appelle…",
+    "answers": [
+      "Bob",
+      "Sully",
+      "Rex",
+      "Wall-E"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Dans Wall-E, le héros est un…",
+    "answers": [
+      "robot",
+      "chien",
+      "poisson",
+      "oiseau"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Dans Coco, le héros aime beaucoup…",
+    "answers": [
+      "la musique",
+      "le bowling",
+      "la peinture",
+      "le ski"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel personnage Disney est une jeune guerrière chinoise ?",
+    "answers": [
+      "Mulan",
+      "Elsa",
+      "Belle",
+      "Vaiana"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel film Disney se passe surtout dans la savane ?",
+    "answers": [
+      "Le Roi Lion",
+      "La Petite Sirène",
+      "Cars",
+      "Toy Story"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Disney spécial enfants / famille",
+    "type": "quiz",
+    "text": "Quel personnage est un bonhomme de neige ?",
+    "answers": [
+      "Olaf",
+      "Dumbo",
+      "Nemo",
+      "Timon"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Dans quel film entend-on souvent “Que la Force soit avec toi” ?",
+    "answers": [
+      "Star Wars",
+      "Titanic",
+      "Matrix",
+      "Avatar"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film met en scène un paquebot célèbre qui coule ?",
+    "answers": [
+      "Titanic",
+      "Jurassic Park",
+      "Gladiator",
+      "Rocky"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film présente des dinosaures ramenés à la vie ?",
+    "answers": [
+      "Jurassic Park",
+      "E.T.",
+      "Avatar",
+      "Les Goonies"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Dans Matrix, quelle pilule est associée à la vérité ?",
+    "answers": [
+      "La rouge",
+      "La bleue",
+      "La verte",
+      "La jaune"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel héros porte un fouet et un chapeau ?",
+    "answers": [
+      "Indiana Jones",
+      "James Bond",
+      "Rocky",
+      "Batman"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel boxeur est joué par Sylvester Stallone ?",
+    "answers": [
+      "Rocky",
+      "Rambo",
+      "Terminator",
+      "Neo"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel robot vient du futur dans un film célèbre ?",
+    "answers": [
+      "Terminator",
+      "Wall-E",
+      "C-3PO",
+      "R2-D2"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film raconte un monde bleu sur Pandora ?",
+    "answers": [
+      "Avatar",
+      "Matrix",
+      "Alien",
+      "Dune"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel super-héros est surnommé l’homme-araignée ?",
+    "answers": [
+      "Spider-Man",
+      "Batman",
+      "Superman",
+      "Iron Man"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel héros de cinéma est agent secret britannique ?",
+    "answers": [
+      "James Bond",
+      "Indiana Jones",
+      "Harry Potter",
+      "Rocky"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Dans Harry Potter, quelle école de magie est célèbre ?",
+    "answers": [
+      "Poudlard",
+      "Narnia",
+      "Gotham",
+      "Pandora"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film met en scène un extraterrestre qui veut rentrer chez lui ?",
+    "answers": [
+      "E.T.",
+      "Alien",
+      "Avatar",
+      "Men in Black"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film a pour phrase célèbre “Je suis ton père” ?",
+    "answers": [
+      "Star Wars",
+      "Titanic",
+      "Rocky",
+      "Jumanji"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film met en scène Jack et Rose ?",
+    "answers": [
+      "Titanic",
+      "Grease",
+      "Pretty Woman",
+      "Dirty Dancing"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film de danse contient le prénom Baby ?",
+    "answers": [
+      "Dirty Dancing",
+      "Grease",
+      "Flashdance",
+      "Footloose"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film musical met en scène Sandy et Danny ?",
+    "answers": [
+      "Grease",
+      "Mamma Mia!",
+      "La La Land",
+      "Flashdance"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Dans Retour vers le futur, la voiture est une…",
+    "answers": [
+      "DeLorean",
+      "Ferrari",
+      "Twingo",
+      "Batmobile"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel personnage conduit la Batmobile ?",
+    "answers": [
+      "Batman",
+      "Superman",
+      "Spider-Man",
+      "Hulk"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film met en scène un requin terrifiant ?",
+    "answers": [
+      "Les Dents de la mer",
+      "Jurassic Park",
+      "Titanic",
+      "Alien"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Dans Le Seigneur des anneaux, quel objet doit être détruit ?",
+    "answers": [
+      "Un anneau",
+      "Une épée",
+      "Une couronne",
+      "Un livre"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film met en scène un petit garçon oublié pendant Noël ?",
+    "answers": [
+      "Maman, j’ai raté l’avion",
+      "E.T.",
+      "Jumanji",
+      "Gremlins"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film contient un jeu magique qui prend vie ?",
+    "answers": [
+      "Jumanji",
+      "Matrix",
+      "Rocky",
+      "Titanic"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel personnage vert déteste Noël au début du film ?",
+    "answers": [
+      "Le Grinch",
+      "Shrek",
+      "Hulk",
+      "Yoda"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel ogre vert est très connu au cinéma ?",
+    "answers": [
+      "Shrek",
+      "Hulk",
+      "Yoda",
+      "Groot"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film raconte l’histoire d’un gladiateur romain ?",
+    "answers": [
+      "Gladiator",
+      "Braveheart",
+      "Troy",
+      "Ben-Hur"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film met en scène des voitures de course dans une saga d’action ?",
+    "answers": [
+      "Fast and Furious",
+      "Rocky",
+      "Matrix",
+      "Avatar"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film de pirates met en scène Jack Sparrow ?",
+    "answers": [
+      "Pirates des Caraïbes",
+      "Hook",
+      "Jumanji",
+      "Indiana Jones"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film d’animation met en scène des jouets vivants ?",
+    "answers": [
+      "Toy Story",
+      "Cars",
+      "Shrek",
+      "Nemo"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film parle d’un rêve dans un rêve ?",
+    "answers": [
+      "Inception",
+      "Titanic",
+      "Rocky",
+      "Grease"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Cinéma culte",
+    "type": "quiz",
+    "text": "Quel film met en scène un homme chauve-souris à Gotham ?",
+    "answers": [
+      "Batman",
+      "Superman",
+      "Spider-Man",
+      "Iron Man"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel personnage saute sur des Goombas ?",
+    "answers": [
+      "Mario",
+      "Sonic",
+      "Link",
+      "Pikachu"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel hérisson bleu court très vite ?",
+    "answers": [
+      "Sonic",
+      "Mario",
+      "Kirby",
+      "Pac-Man"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Dans Pokémon, quel Pokémon est jaune avec des joues rouges ?",
+    "answers": [
+      "Pikachu",
+      "Bulbizarre",
+      "Dracaufeu",
+      "Rondoudou"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel jeu met en scène des blocs à empiler ?",
+    "answers": [
+      "Tetris",
+      "FIFA",
+      "Fortnite",
+      "Minecraft"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel personnage avale des fantômes dans un labyrinthe ?",
+    "answers": [
+      "Pac-Man",
+      "Mario",
+      "Kirby",
+      "Donkey Kong"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Dans Zelda, le héros s’appelle…",
+    "answers": [
+      "Link",
+      "Zelda",
+      "Ganondorf",
+      "Mario"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel jeu permet de construire avec des blocs dans un monde ouvert ?",
+    "answers": [
+      "Minecraft",
+      "FIFA",
+      "Mario Kart",
+      "Tetris"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel jeu moderne est connu pour son mode Battle Royale et ses danses ?",
+    "answers": [
+      "Fortnite",
+      "Tetris",
+      "Pac-Man",
+      "Pong"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel jeu de football sort chaque année sous licence EA ?",
+    "answers": [
+      "EA Sports FC",
+      "Minecraft",
+      "Zelda",
+      "Mario Party"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel jeu met en scène des karts et des carapaces ?",
+    "answers": [
+      "Mario Kart",
+      "Gran Turismo",
+      "Need for Speed",
+      "Rocket League"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel personnage rose peut aspirer ses ennemis ?",
+    "answers": [
+      "Kirby",
+      "Sonic",
+      "Link",
+      "Crash"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel gorille est un personnage célèbre de Nintendo ?",
+    "answers": [
+      "Donkey Kong",
+      "Bowser",
+      "Yoshi",
+      "Wario"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel dinosaure vert accompagne souvent Mario ?",
+    "answers": [
+      "Yoshi",
+      "Bowser",
+      "Kirby",
+      "Luigi"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel frère de Mario porte souvent du vert ?",
+    "answers": [
+      "Luigi",
+      "Wario",
+      "Yoshi",
+      "Toad"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Dans Animal Crossing, on vit surtout dans…",
+    "answers": [
+      "un village",
+      "un stade",
+      "une guerre",
+      "un circuit"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel jeu propose de capturer des créatures dans des Poké Balls ?",
+    "answers": [
+      "Pokémon",
+      "Minecraft",
+      "Zelda",
+      "Tetris"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel jeu de tir multijoueur a popularisé le terme Battle Royale ?",
+    "answers": [
+      "Fortnite",
+      "Pac-Man",
+      "Sonic",
+      "Tetris"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Dans Among Us, il faut trouver…",
+    "answers": [
+      "l’imposteur",
+      "le trésor",
+      "le dragon",
+      "le ballon"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel jeu met en scène une balle et des voitures ?",
+    "answers": [
+      "Rocket League",
+      "FIFA",
+      "Mario Kart",
+      "Tetris"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel jeu se déroule souvent dans une ville appelée Los Santos ?",
+    "answers": [
+      "GTA V",
+      "Minecraft",
+      "Zelda",
+      "FIFA"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel jeu de combat contient Ryu et Ken ?",
+    "answers": [
+      "Street Fighter",
+      "FIFA",
+      "Tetris",
+      "Animal Crossing"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel jeu de combat contient Scorpion et Sub-Zero ?",
+    "answers": [
+      "Mortal Kombat",
+      "Mario Kart",
+      "Pokémon",
+      "Pong"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel jeu rétro est souvent considéré comme l’un des premiers jeux vidéo de tennis ?",
+    "answers": [
+      "Pong",
+      "Tetris",
+      "Pac-Man",
+      "Sonic"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quelle console portable de Nintendo a popularisé Pokémon Rouge et Bleu ?",
+    "answers": [
+      "Game Boy",
+      "PlayStation 5",
+      "Xbox Series",
+      "Wii"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quelle console Nintendo a popularisé les manettes à détection de mouvement ?",
+    "answers": [
+      "Wii",
+      "Game Boy",
+      "Nintendo 64",
+      "Switch Lite"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quelle console hybride peut se brancher à la télévision ou s’utiliser en portable ?",
+    "answers": [
+      "Nintendo Switch",
+      "PlayStation 2",
+      "Xbox 360",
+      "GameCube"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel personnage est le grand ennemi de Mario ?",
+    "answers": [
+      "Bowser",
+      "Sonic",
+      "Link",
+      "Pikachu"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Dans Minecraft, quel ennemi vert explose ?",
+    "answers": [
+      "Creeper",
+      "Zombie",
+      "Enderman",
+      "Squelette"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel jeu met en scène des Inkling qui projettent de l’encre ?",
+    "answers": [
+      "Splatoon",
+      "Zelda",
+      "FIFA",
+      "Pac-Man"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Jeux vidéo rétro et modernes",
+    "type": "quiz",
+    "text": "Quel jeu de danse utilise souvent des chorégraphies à reproduire ?",
+    "answers": [
+      "Just Dance",
+      "Tetris",
+      "Rocket League",
+      "Street Fighter"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de la France ?",
+    "answers": [
+      "Paris",
+      "Lyon",
+      "Marseille",
+      "Bordeaux"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de l’Espagne ?",
+    "answers": [
+      "Madrid",
+      "Barcelone",
+      "Séville",
+      "Valence"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de l’Italie ?",
+    "answers": [
+      "Rome",
+      "Milan",
+      "Venise",
+      "Naples"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de l’Allemagne ?",
+    "answers": [
+      "Berlin",
+      "Munich",
+      "Hambourg",
+      "Francfort"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale du Royaume-Uni ?",
+    "answers": [
+      "Londres",
+      "Manchester",
+      "Liverpool",
+      "Édimbourg"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale du Portugal ?",
+    "answers": [
+      "Lisbonne",
+      "Porto",
+      "Coimbra",
+      "Faro"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de la Belgique ?",
+    "answers": [
+      "Bruxelles",
+      "Anvers",
+      "Liège",
+      "Gand"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de la Suisse ?",
+    "answers": [
+      "Berne",
+      "Genève",
+      "Zurich",
+      "Lausanne"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale des Pays-Bas ?",
+    "answers": [
+      "Amsterdam",
+      "Rotterdam",
+      "La Haye",
+      "Utrecht"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de la Grèce ?",
+    "answers": [
+      "Athènes",
+      "Sparte",
+      "Salonique",
+      "Patras"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de la Suède ?",
+    "answers": [
+      "Stockholm",
+      "Oslo",
+      "Copenhague",
+      "Helsinki"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de la Norvège ?",
+    "answers": [
+      "Oslo",
+      "Stockholm",
+      "Bergen",
+      "Trondheim"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale du Danemark ?",
+    "answers": [
+      "Copenhague",
+      "Aarhus",
+      "Oslo",
+      "Malmö"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de la Finlande ?",
+    "answers": [
+      "Helsinki",
+      "Oslo",
+      "Tallinn",
+      "Riga"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de l’Irlande ?",
+    "answers": [
+      "Dublin",
+      "Cork",
+      "Belfast",
+      "Galway"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de l’Autriche ?",
+    "answers": [
+      "Vienne",
+      "Salzbourg",
+      "Graz",
+      "Innsbruck"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de la Pologne ?",
+    "answers": [
+      "Varsovie",
+      "Cracovie",
+      "Gdansk",
+      "Poznan"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de la République tchèque ?",
+    "answers": [
+      "Prague",
+      "Brno",
+      "Ostrava",
+      "Plzen"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de la Hongrie ?",
+    "answers": [
+      "Budapest",
+      "Prague",
+      "Vienne",
+      "Bucarest"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de la Roumanie ?",
+    "answers": [
+      "Bucarest",
+      "Budapest",
+      "Sofia",
+      "Belgrade"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale du Maroc ?",
+    "answers": [
+      "Rabat",
+      "Casablanca",
+      "Marrakech",
+      "Fès"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de l’Algérie ?",
+    "answers": [
+      "Alger",
+      "Oran",
+      "Constantine",
+      "Tlemcen"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de la Tunisie ?",
+    "answers": [
+      "Tunis",
+      "Sousse",
+      "Sfax",
+      "Djerba"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de l’Égypte ?",
+    "answers": [
+      "Le Caire",
+      "Alexandrie",
+      "Louxor",
+      "Gizeh"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale du Sénégal ?",
+    "answers": [
+      "Dakar",
+      "Thiès",
+      "Saint-Louis",
+      "Touba"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale du Canada ?",
+    "answers": [
+      "Ottawa",
+      "Toronto",
+      "Montréal",
+      "Vancouver"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale des États-Unis ?",
+    "answers": [
+      "Washington",
+      "New York",
+      "Los Angeles",
+      "Chicago"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale du Mexique ?",
+    "answers": [
+      "Mexico",
+      "Cancún",
+      "Guadalajara",
+      "Monterrey"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale du Brésil ?",
+    "answers": [
+      "Brasília",
+      "Rio de Janeiro",
+      "São Paulo",
+      "Salvador"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de l’Argentine ?",
+    "answers": [
+      "Buenos Aires",
+      "Córdoba",
+      "Rosario",
+      "Mendoza"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale du Japon ?",
+    "answers": [
+      "Tokyo",
+      "Kyoto",
+      "Osaka",
+      "Hiroshima"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de la Chine ?",
+    "answers": [
+      "Pékin",
+      "Shanghai",
+      "Hong Kong",
+      "Canton"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de l’Inde ?",
+    "answers": [
+      "New Delhi",
+      "Mumbai",
+      "Calcutta",
+      "Bangalore"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de l’Australie ?",
+    "answers": [
+      "Canberra",
+      "Sydney",
+      "Melbourne",
+      "Brisbane"
+    ],
+    "correct": 0
+  },
+  {
+    "theme": "Capitales des pays",
+    "type": "quiz",
+    "text": "Quelle est la capitale de la Turquie ?",
+    "answers": [
+      "Ankara",
+      "Istanbul",
+      "Izmir",
+      "Antalya"
+    ],
+    "correct": 0
+  }
+];
+
+let questions = load("quizBowlingThemesV3Questions", defaultQuestions);
+let players = [];
+let shuffledQuestions = [];
+let game = {
+  target: 50,
+  strikeBonus: 5,
+  spareBonus: 3,
+  wrongRule: "skip",
+  currentPlayerIndex: 0,
+  questionIndex: 0,
+  quizMode: "random",
+  selectedTheme: "Tous les thèmes",
+  firstThrow: null,
+  secondThrow: null,
+  acceptingAnswers: true
+};
+
+function save(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+function load(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function go(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  if (id === "setup") {
+    renderPlayers();
+    renderThemeChoice();
+    toggleThemeChoice();
+  }
+  if (id === "questions") renderQuestions();
+}
+
+function setStep(stepName) {
+  ["question", "answer", "throw", "score"].forEach(name => {
+    document.getElementById("step-" + name).classList.toggle("active", name === stepName);
+  });
+}
+
+function addPlayer() {
+  const input = document.getElementById("playerName");
+  const name = input.value.trim();
+  if (!name) return;
+
+  players.push({
+    id: String(Date.now()) + Math.random(),
+    name,
+    score: 0,
+    history: []
+  });
+
+  input.value = "";
+  renderPlayers();
+}
+
+function removePlayer(id) {
+  players = players.filter(p => p.id !== id);
+  renderPlayers();
+}
+
+function renderPlayers() {
+  const box = document.getElementById("playersList");
+  if (!players.length) {
+    box.innerHTML = `<p class="muted">Aucun joueur ajouté.</p>`;
+    return;
+  }
+
+  box.innerHTML = players.map((p, i) => `
+    <div class="item">
+      <strong>${i + 1}. ${escapeHtml(p.name)}</strong>
+      <button class="btn red small" onclick="removePlayer('${p.id}')">Supprimer</button>
+    </div>
+  `).join("");
+}
+
+function addQuestion() {
+  const text = document.getElementById("qText").value.trim();
+  const answers = [0,1,2,3].map(i => document.getElementById("a" + i).value.trim());
+  const correct = Number(document.getElementById("correct").value);
+  const theme = (document.getElementById("qTheme")?.value || "Mes questions").trim() || "Mes questions";
+  const type = document.getElementById("qType")?.value || "quiz";
+
+  if (!text || answers.some(a => !a)) {
+    alert("Il faut une question et 4 réponses.");
+    return;
+  }
+
+  questions.push({ text, answers, correct, theme, type });
+  save("quizBowlingThemesV3Questions", questions);
+
+  document.getElementById("qText").value = "";
+  [0,1,2,3].forEach(i => document.getElementById("a" + i).value = "");
+  document.getElementById("correct").value = "0";
+
+  renderQuestions();
+  renderThemeChoice();
+}
+
+function deleteQuestion(index) {
+  if (!confirm("Supprimer cette question ?")) return;
+  questions.splice(index, 1);
+  save("quizBowlingThemesV3Questions", questions);
+  renderQuestions();
+  renderThemeChoice();
+}
+
+function renderQuestions() {
+  const box = document.getElementById("questionsList");
+
+  if (!questions.length) {
+    box.innerHTML = `<p class="muted">Aucune question.</p>`;
+    return;
+  }
+
+  box.innerHTML = questions.map((q, i) => `
+    <div class="item">
+      <div>
+        <strong>${escapeHtml(q.text)}</strong>
+        <div class="muted">Thème : ${escapeHtml(q.theme || "Sans thème")} ${q.type === "parole" ? "• 🎵 Parole à compléter" : "• Quiz"}</div>
+        <div class="muted">Bonne réponse : ${["A","B","C","D"][q.correct]} — ${escapeHtml(q.answers[q.correct])}</div>
+      </div>
+      <button class="btn red small" onclick="deleteQuestion(${i})">Supprimer</button>
+    </div>
+  `).join("");
+}
+
+function startGame() {
+  if (players.length < 2) {
+    alert("Ajoute au moins 2 joueurs.");
+    return;
+  }
+
+  if (questions.length < 1) {
+    alert("Ajoute au moins 1 question.");
+    return;
+  }
+
+  players = players.map(p => ({ ...p, score: 0, history: [] }));
+
+  game.target = Number(document.getElementById("targetScore").value) || 50;
+  game.strikeBonus = Number(document.getElementById("strikeBonus").value) || 0;
+  game.spareBonus = Number(document.getElementById("spareBonus").value) || 0;
+  game.wrongRule = document.getElementById("wrongRule").value;
+  game.quizMode = document.getElementById("quizMode") ? document.getElementById("quizMode").value : "random";
+  game.selectedTheme = document.getElementById("themeChoice") ? document.getElementById("themeChoice").value : "Tous les thèmes";
+  game.currentPlayerIndex = 0;
+  game.questionIndex = 0;
+
+  document.getElementById("targetPill").textContent = game.target;
+
+  reshuffleQuestions();
+  go("game");
+  showQuestion();
+  renderScoreboard();
+}
+
+function reshuffleQuestions() {
+  let pool = [...questions];
+
+  if (game.quizMode === "theme") {
+    pool = pool.filter(q => (q.theme || "Sans thème") === game.selectedTheme);
+  }
+
+  if (!pool.length) {
+    alert("Aucune question dans ce thème. Le jeu repasse en mode aléatoire.");
+    game.quizMode = "random";
+    pool = [...questions];
+  }
+
+  shuffledQuestions = pool.sort(() => Math.random() - 0.5);
+  game.questionIndex = 0;
+}
+
+function getQuestion() {
+  if (game.questionIndex >= shuffledQuestions.length) {
+    reshuffleQuestions();
+  }
+  return shuffledQuestions[game.questionIndex];
+}
+
+function currentPlayer() {
+  return players[game.currentPlayerIndex];
+}
+
+function showQuestion() {
+  const player = currentPlayer();
+  const q = getQuestion();
+  game.acceptingAnswers = true;
+  game.firstThrow = null;
+  game.secondThrow = null;
+
+  setStep("question");
+
+  document.getElementById("currentPlayerName").innerHTML = `À <span class="neon-orange">${escapeHtml(player.name)}</span> de jouer`;
+  document.getElementById("questionNumber").textContent = game.questionIndex + 1;
+  const themeLabel = q.theme || "Sans thème";
+  const typeLabel = q.type === "parole" ? " 🎵 Parole à compléter" : "";
+  document.getElementById("themePill").textContent = themeLabel + typeLabel;
+
+  document.getElementById("quizBox").classList.remove("hidden");
+  document.getElementById("throwBox").classList.add("hidden");
+  document.getElementById("resultBox").classList.add("hidden");
+
+  document.getElementById("questionText").textContent = q.text;
+
+  const colors = ["orange", "cyan", "green", "pink"];
+  const labels = ["A", "B", "C", "D"];
+
+  document.getElementById("answersBox").innerHTML = q.answers.map((answer, i) => `
+    <button class="btn ${colors[i]} answer-btn" id="answer-${i}" onclick="chooseAnswer(${i})">
+      ${labels[i]}. ${escapeHtml(answer)}
+    </button>
+  `).join("");
+}
+
+function chooseAnswer(index) {
+  if (!game.acceptingAnswers) return;
+  game.acceptingAnswers = false;
+  setStep("answer");
+
+  const q = getQuestion();
+  const correct = index === q.correct;
+
+  [...document.querySelectorAll(".answer-btn")].forEach((btn, i) => {
+    if (i === q.correct) btn.classList.add("good");
+    if (i === index && !correct) btn.classList.add("bad");
+  });
+
+  if (correct) burstConfetti(24);
+
+  setTimeout(() => {
+    if (correct) {
+      startThrow();
+    } else {
+      wrongAnswer();
+    }
+  }, 850);
+}
+
+function wrongAnswer() {
+  const player = currentPlayer();
+
+  if (game.wrongRule === "retry") {
+    game.questionIndex++;
+    showQuestion();
+    return;
+  }
+
+  player.history.push({ first: 0, second: 0, base: 0, bonus: 0, total: 0, lost: true });
+
+  setStep("score");
+  document.getElementById("quizBox").classList.add("hidden");
+  document.getElementById("resultBox").classList.remove("hidden");
+  document.getElementById("resultTitle").textContent = "Raté !";
+  document.getElementById("resultDetails").textContent = `${player.name} perd son tour. Aucun point marqué.`;
+
+  renderScoreboard();
+}
+
+function startThrow() {
+  setStep("throw");
+  document.getElementById("quizBox").classList.add("hidden");
+  document.getElementById("throwBox").classList.remove("hidden");
+  showThrowInput(1);
+}
+
+function showThrowInput(throwNumber) {
+  const player = currentPlayer();
+  const remaining = throwNumber === 1 ? 10 : 10 - game.firstThrow;
+
+  document.getElementById("throwTitle").innerHTML =
+    throwNumber === 1
+      ? `Combien de quilles sont tombées pour <span class="throw-player">${escapeHtml(player.name)}</span> ?`
+      : `Deuxième lancer de <span class="throw-player">${escapeHtml(player.name)}</span>`;
+
+  document.getElementById("throwInfo").textContent =
+    throwNumber === 1
+      ? "Appuie sur le nombre de quilles tombées au premier lancer."
+      : `Il reste ${remaining} quille${remaining > 1 ? "s" : ""}. Appuie sur le résultat du deuxième lancer.`;
+
+  let html = "";
+  for (let i = 0; i <= remaining; i++) {
+    const color = i === 10 ? "orange" : i >= 7 ? "green" : i <= 2 ? "pink" : "cyan";
+    html += `<button class="btn ${color} pin" onclick="recordThrow(${throwNumber}, ${i})">${i}</button>`;
+  }
+  document.getElementById("pinsButtons").innerHTML = html;
+}
+
+function recordThrow(throwNumber, pins) {
+  if (throwNumber === 1) {
+    game.firstThrow = pins;
+
+    if (pins === 10) {
+      finishTurn();
+    } else {
+      showThrowInput(2);
+    }
+  } else {
+    game.secondThrow = pins;
+    finishTurn();
+  }
+}
+
+function finishTurn() {
+  const player = currentPlayer();
+  const first = game.firstThrow || 0;
+  const second = game.secondThrow || 0;
+  const base = first + second;
+  let bonus = 0;
+  let title = "Points !";
+
+  if (first === 10) {
+    bonus = game.strikeBonus;
+    title = "STRIKE !";
+    burstConfetti(55);
+  } else if (base === 10) {
+    bonus = game.spareBonus;
+    title = "SPARE !";
+    burstConfetti(38);
+  } else if (base >= 7) {
+    title = "Joli tir !";
+    burstConfetti(18);
+  }
+
+  const total = base + bonus;
+  player.score += total;
+  player.history.push({ first, second, base, bonus, total });
+
+  setStep("score");
+  document.getElementById("throwBox").classList.add("hidden");
+  document.getElementById("resultBox").classList.remove("hidden");
+  document.getElementById("resultTitle").textContent = title;
+  document.getElementById("resultDetails").textContent =
+    `${player.name} marque ${total} point${total > 1 ? "s" : ""} : ${base} quille${base > 1 ? "s" : ""} + ${bonus} bonus.`;
+
+  renderScoreboard();
+
+  if (player.score >= game.target) {
+    setTimeout(() => endGame(player), 1000);
+  }
+}
+
+function nextPlayer() {
+  game.questionIndex++;
+  game.currentPlayerIndex = (game.currentPlayerIndex + 1) % players.length;
+  showQuestion();
+  renderScoreboard();
+}
+
+function renderScoreboard() {
+  const sorted = [...players].sort((a,b) => b.score - a.score);
+  const topScore = sorted[0]?.score || 0;
+  const activeId = currentPlayer()?.id;
+
+  const html = sorted.map((p, index) => `
+    <div class="score-card ${p.id === activeId ? "active" : ""} ${p.score === topScore && topScore > 0 ? "leader" : ""}">
+      <div class="score-line">
+        <div>
+          <div class="score-name">${index + 1}. ${escapeHtml(p.name)}</div>
+          <div class="muted">${p.history.length} tour${p.history.length > 1 ? "s" : ""}</div>
+        </div>
+        <div class="score-number">${p.score}</div>
+      </div>
+    </div>
+  `).join("");
+
+  document.getElementById("scoreboard").innerHTML = html;
+  document.getElementById("finalScoreboard").innerHTML = html;
+}
+
+function endGame(player) {
+  burstConfetti(90);
+  document.getElementById("winnerText").textContent = `Victoire de ${player.name} !`;
+  renderScoreboard();
+  go("end");
+}
+
+function stopGame() {
+  if (!confirm("Arrêter la partie ?")) return;
+  go("home");
+}
+
+function burstConfetti(count) {
+  const colors = ["#00f7ff", "#00ff75", "#ff1478", "#ffb000", "#8b5cf6", "#ffffff"];
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement("div");
+    piece.className = "confetti";
+    piece.style.left = Math.random() * 100 + "vw";
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.animationDelay = (Math.random() * .25) + "s";
+    piece.style.animationDuration = (.9 + Math.random() * .9) + "s";
+    piece.style.transform = `rotate(${Math.random() * 180}deg)`;
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 2100);
+  }
+}
+
+function escapeHtml(text) {
+  return String(text)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+
+function getThemes() {
+  return [...new Set(questions.map(q => q.theme || "Sans thème"))].sort();
+}
+
+function renderThemeChoice() {
+  const select = document.getElementById("themeChoice");
+  if (!select) return;
+
+  const previous = select.value;
+  const themes = getThemes();
+  select.innerHTML = themes.map(theme => `
+    <option value="${escapeHtml(theme)}">${escapeHtml(theme)}</option>
+  `).join("");
+
+  if (previous && themes.includes(previous)) {
+    select.value = previous;
+  }
+}
+
+function toggleThemeChoice() {
+  const box = document.getElementById("themeChoiceBox");
+  const mode = document.getElementById("quizMode")?.value || "random";
+  if (box) box.style.display = mode === "theme" ? "block" : "none";
+}
+
+renderPlayers();
+renderQuestions();
+renderThemeChoice();
+toggleThemeChoice();
+</script>
+</body>
+</html>
